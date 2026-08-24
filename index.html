@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Surprise For You</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Georgia', serif; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0d001f, #33104a, #1a0533);
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+    position: relative;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    transition: background 2s;
+  }
+  body.sad-mode { background: #000; }
+  .card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 40px 30px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 0 40px rgba(255,105,180,0.3);
+    animation: fadeIn 0.8s ease;
+    z-index: 10;
+    position: relative;
+  }
+  @keyframes fadeIn { from {opacity:0; transform:translateY(20px);} to {opacity:1;} }
+  h1 { color: #ff9ecf; margin-bottom: 15px; }
+  .riddle { font-size: 1.2em; font-style: italic; margin-bottom: 25px; line-height: 1.6; }
+  input, textarea {
+    padding: 12px 15px;
+    border-radius: 30px;
+    border: none;
+    width: 100%;
+    font-size: 1em;
+    text-align: center;
+    outline: none;
+  }
+  textarea { border-radius: 15px; min-height: 90px; resize: vertical; }
+  button {
+    margin-top: 15px;
+    padding: 12px 35px;
+    border-radius: 30px;
+    border: none;
+    background: linear-gradient(90deg, #ff6b9d, #c44dff);
+    color: white;
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.5s;
+  }
+  button:hover { transform: scale(1.05); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .feedback { margin-top: 15px; min-height: 24px; color: #ffb3d9; }
+  .hearts { font-size: 1.3em; margin-top: 10px; }
+  .progress { margin-top: 20px; font-size: 0.9em; opacity: 0.7; }
+  .hidden { display: none !important; }
+
+  /* ===== Sliding reveal button ===== */
+  #revealBtn {
+    position: fixed;
+    bottom: -80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    animation: slideUp 1s ease forwards;
+  }
+  @keyframes slideUp { to { bottom: 30px; } }
+
+  /* ===== Big question ===== */
+  .big-question { font-size: 2em; color: #ffd700; text-shadow: 0 0 20px gold; }
+  #yesBtn { background: linear-gradient(90deg, #ffd700, #ff6b9d); font-size: 1.3em; padding: 14px 45px; }
+  #noBtn { background: #555; font-size: 1.1em; }
+  #timerNote { font-size: 0.85em; opacity: 0.7; margin-top: 8px; }
+
+  /* ===== Firework particle (CSS keyframes) ===== */
+  .fw-particle {
+    position: fixed;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    z-index: 99;
+    pointer-events: none;
+    animation: fwBurst 1.4s cubic-bezier(.1,.7,.3,1) forwards;
+  }
+  @keyframes fwBurst {
+    from { transform: translate(0,0) scale(1); opacity: 1; }
+    70%  { opacity: 1; }
+    to   { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+  }
+
+  /* ===== Falling emoji rain (CSS keyframes) ===== */
+  .rain-emoji {
+    position: fixed;
+    top: -60px;
+    z-index: 99;
+    pointer-events: none;
+    animation: rainFall var(--dur) linear forwards;
+  }
+  @keyframes rainFall {
+    from { transform: translateY(0) rotate(0deg); opacity: 1; }
+    to   { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+  }
+
+  /* ===== Tears ===== */
+  .tear {
+    position: absolute;
+    top: -20px;
+    font-size: 22px;
+    animation: tearFall 4s linear forwards;
+    z-index: 5;
+  }
+  @keyframes tearFall {
+    from { transform: translateY(-50px) scale(1); opacity: 1; }
+    to   { transform: translateY(105vh) scale(1.4); opacity: 0.3; }
+  }
+  #sadHeader, #sadFooter { display: block; padding: 10px; font-size: 1.2em; }
+
+  /* ===== Footer ===== */
+  footer {
+    position: fixed;
+    bottom: 8px;
+    left: 0; right: 0;
+    text-align: center;
+    z-index: 15;
+  }
+  footer a { color: rgba(255,255,255,0.35); font-size: 0.75em; text-decoration: underline; cursor: pointer; }
+  footer a:hover { color: rgba(255,255,255,0.7); }
+
+  /* ===== Answers page ===== */
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th, td { padding: 10px; border: 1px solid rgba(255,255,255,0.25); text-align: left; word-wrap: break-word; }
+  th { color: #ff9ecf; }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE 1: ENTRANCE ===== -->
+<div class="card" id="intro">
+  <h1>🎁 Something Awaits... 🎁</h1>
+  <p class="riddle">I made something special just for you.<br>Ready for the surprise?</p>
+  <button onclick="startSurprise()">Continue to Surprise ✨</button>
+</div>
+
+<!-- ===== PAGE 2: BIRTHDAY WISH + FIREWORKS ===== -->
+<div class="card hidden" id="wish">
+  <h1>🎉 Happy Birthday! 🎉</h1>
+  <p class="riddle">Today the world celebrates the day you arrived,<br>and so do I. Enjoy every second of it! 🥳</p>
+</div>
+
+<!-- ===== PAGE 3: QUIZ ===== -->
+<div class="card hidden" id="game">
+  <p class="riddle" id="riddleText"></p>
+  <input type="text" id="answerInput" class="hidden"
+         placeholder="Type your answer..." onkeydown="if(event.key==='Enter') checkAnswer()">
+  <textarea id="answerArea" class="hidden" placeholder="Write it out..."></textarea>
+  <br>
+  <button onclick="checkAnswer()">Unlock 🔓</button>
+  <p class="feedback" id="feedback"></p>
+  <p class="hearts" id="hearts"></p>
+  <p class="progress" id="progress"></p>
+</div>
+
+<!-- ===== PAGE 4: BIG QUESTION ===== -->
+<div class="card hidden" id="finale">
+  <h1 class="big-question">Will you be<br>my girlfriend? 💍</h1>
+  <button id="yesBtn" onclick="answerYes()">YES 💖</button><br><br>
+  <button id="noBtn" onclick="answerNo()" disabled>No 😢</button>
+  <p id="timerNote">The "No" button unlocks in <span id="countdown">60</span>s...</p>
+</div>
+
+<!-- ===== PAGE 5 (HIDDEN): ANSWERS SHEET ===== -->
+<div class="card hidden" id="answersPage">
+  <h1>📋 Answer Sheet (For You Only)</h1>
+  <table>
+    <tr><th>#</th><th>Question</th><th>Expected Answer</th><th>Her Answer</th></tr>
+    <tr><td>1</td><td>Where did we meet first?</td><td>Cinema</td><td id="ans1Log">—</td></tr>
+    <tr><td>2</td><td>What was my first gift to you?</td><td>Porridge</td><td id="ans2Log">—</td></tr>
+    <tr><td>3</td><td>The silly thing that made you genuinely laugh?</td><td>(Open answer)</td><td id="ans3Log">—</td></tr>
+  </table>
+  <p style="margin-top:15px;">Big question answered: <b id="finalAnswerLog">—</b></p>
+</div>
+
+<footer><a onclick="showAnswers()">Happy Birthday Purity 🎂</a></footer>
+
+<script>
+/* ================= ANIMATIONS (CSS-driven, no sound) ================= */
+
+function launchFireworks(count = 12, durationMs = 8000) {
+  const colors = ['#ff6b9d','#ffd700','#c44dff','#00e5ff','#7CFC00'];
+  let fired = 0;
+  function burst() {
+    if (fired >= count) return;
+    fired++;
+    const cx = Math.random() * window.innerWidth;
+    const cy = Math.random() * window.innerHeight * 0.5 + 50;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 24; i++) {
+      const p = document.createElement('div');
+      p.className = 'fw-particle';
+      p.style.left = cx + 'px';
+      p.style.top = cy + 'px';
+      p.style.background = color;
+      p.style.boxShadow = `0 0 8px ${color}`;
+      const angle = (i / 24) * Math.PI * 2;
+      const dist = 60 + Math.random() * 110;
+      // Direction set via CSS variables consumed by the keyframes
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1600);
+    }
+    setTimeout(burst, durationMs / count * (0.7 + Math.random() * 0.6));
+  }
+  burst();
+}
+
+function rainEmojis(emojis, count = 60) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const e = document.createElement('div');
+      e.className = 'rain-emoji';
+      e.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      e.style.left = Math.random() * 100 + 'vw';
+      e.style.fontSize = (18 + Math.random() * 24) + 'px';
+      e.style.setProperty('--dur', (3 + Math.random() * 2) + 's');
+      document.body.appendChild(e);
+      setTimeout(() => e.remove(), 5500);
+    }, i * 80); // staggered so they don't all drop at once
+  }
+}
+
+/* ================= FLOW CONTROL ================= */
+
+const riddles = [
+  {
+    q: "Question 1: Where did we meet first? 🎬",
+    type: "input",
+    answers: ["cinema", "the cinema", "movie theater", "theatre", "theater"],
+    hint: "Popcorn, big screen... think about it 🍿"
+  },
+  {
+    q: "Question 2: What was my first gift to you? 🍲",
+    type: "input",
+    answers: ["porridge"],
+    hint: "It was warm and edible... breakfast-ish 😉"
+  },
+  {
+    q: "Question 3: I said something silly once that made you genuinely laugh. What was it?",
+    type: "textarea",
+    answers: [],
+    openEnded: true,
+    hint: ""
+  }
+];
+
+let current = 0;
+let lives = 3;
+
+function show(id) {
+  ['intro','wish','game','finale','answersPage'].forEach(p =>
+    document.getElementById(p).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function startSurprise() {
+  show('wish');
+  launchFireworks(14, 9000);
+  rainEmojis(['🎉','🥳','🎊','✨','🎈'], 50);
+
+  // Reveal sliding button at the 20-second mark after this page loads
+  setTimeout(() => {
+    const btn = document.createElement('button');
+    btn.id = 'revealBtn';
+    btn.textContent = 'Next Chapter ➜';
+    btn.onclick = () => { btn.remove(); loadRiddle(); };
+    document.body.appendChild(btn);
+  }, 20000);
+}
+
+function loadRiddle() {
+  show('game');
+  const r = riddles[current];
+  document.getElementById('riddleText').textContent = r.q;
+  document.getElementById('feedback').textContent = "";
+  document.getElementById('answerInput').value = "";
+  document.getElementById('answerArea').value = "";
+  document.getElementById('answerInput').classList.toggle('hidden', r.type !== 'input');
+  document.getElementById('answerArea').classList.toggle('hidden', r.type !== 'textarea');
+  updateHearts();
+  updateProgress();
+}
+
+function normalize(str) {
+  return str.toLowerCase().trim().replace(/[^a-z0-9 ]/g, "");
+}
+
+function checkAnswer() {
+  const r = riddles[current];
+  const fb = document.getElementById('feedback');
+
+  if (r.type === 'input') {
+    const input = normalize(document.getElementById('answerInput').value);
+    if (r.answers.some(a => input.includes(a))) correct();
+    else wrong(fb);
+  } else {
+    const text = document.getElementById('answerArea').value.trim();
+    if (text.length < 3) {
+      fb.textContent = "Don't leave me hanging — write it out! 😅";
+    } else correct();
+  }
+}
+
+function correct() {
+  logAnswer(current);
+  current++;
+  const fb = document.getElementById('feedback');
+  if (current >= riddles.length) {
+    fb.textContent = "✅ Perfect. One last thing awaits...";
+    setTimeout(showFinale, 1400);
+  } else {
+    fb.textContent = "✅ Correct! Keep going...";
+    setTimeout(loadRiddle, 1300);
+  }
+}
+
+function wrong(fb) {
+  lives--;
+  if (lives <= 0) {
+    fb.textContent = "💔 Out of hearts! Mercy hint: " + riddles[current].hint;
+    lives = 3;
+  } else {
+    const roasts = [
+      "Hmm... were you even there? Try again 😂",
+      "Nope! Guess harder 😜",
+      "Cold as ice ❄️ one more try!",
+      "That's a hard NO 😌"
+    ];
+    fb.textContent = roasts[Math.floor(Math.random() * roasts.length)];
+  }
+  updateHearts();
+}
+
+function updateHearts() {
+  document.getElementById('hearts').textContent =
+    "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+}
+function updateProgress() {
+  document.getElementById('progress').textContent =
+    `Quest Progress: current/{current}/current/{riddles.length} 🔑`;
+}
+
+/* Log her answers invisibly */
+function logAnswer(index) {
+  const val = riddles[index].type === 'input'
+    ? document.getElementById('answerInput').value
+    : document.getElementById('answerArea').value;
+  document.getElementById(`ans${index + 1}Log`).textContent = val || "(blank)";
+}
+
+/* ================= FINALE ================= */
+
+function showFinale() {
+  show('finale');
+  let remaining = 60;
+  const cdEl = document.getElementById('countdown');
+  const interval = setInterval(() => {
+    remaining--;
+    cdEl.textContent = remaining;
+    if (remaining <= 0) {
+      clearInterval(interval);
+      document.getElementById('noBtn').disabled = false;
+      document.getElementById('timerNote').textContent = "The choice is yours.";
+    }
+  }, 1000);
+}
+
+function answerYes() {
+  document.body.style.background = 'linear-gradient(135deg, #2d0a4e, #ff6b9d, #ffd700)';
+  rainEmojis(['💖','💗','💓','💞','🌸','🌷','🌺','😄','😊','😍'], 100);
+  launchFireworks(16, 12000);
+  document.getElementById('finalAnswerLog').textContent = "YES 💖";
+  document.getElementById('finale').innerHTML =
+    `<h1 class="big-question">She said YES!!! 💖</h1>
+     <p style="margin-top:20px;font-size:1.2em;">Best. Birthday. Ever. 🌸💞</p>`;
+}
+
+function answerNo() {
+  document.body.classList.add('sad-mode');
+  startTears();
+  document.getElementById('finalAnswerLog').textContent = "No 😢";
+  document.getElementById('finale').innerHTML =
+    `<h1 style="color:#888;">Oh... okay. 😔</h1>
+     <p style="margin-top:15px;color:#aaa;">This screen will cry forever.</p>`;
+}
+
+function startTears() {
+  setInterval(() => {
+    const tear = document.createElement('span');
+    tear.className = 'tear';
+    tear.textContent = '💧';
+    tear.style.left = Math.random() * 100 + 'vw';
+    document.body.appendChild(tear);
+    setTimeout(() => tear.remove(), 4200);
+  }, 400);
+  document.body.insertAdjacentHTML('afterbegin', '<span id="sadHeader">💧💧 Sadness Mode 💧💧</span>');
+  document.body.insertAdjacentHTML('beforeend', '<span id="sadFooter">💧💧💧💧</span>');
+}
+
+/* Hidden answers page */
+function showAnswers() {
+  show('answersPage');
+}
+</script>
+</body>
+</html>
